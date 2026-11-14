@@ -3,10 +3,11 @@ import { handlerReadiness } from "./api/readiness.js";
 import { middlewareErrorHandler, middlewareLogResponses, middlewareMetricsInc } from "./api/middleware.js";
 import { handlerMetrics, handlerReset } from "./api/metrics.js";
 import { handlerValidateChirp } from "./api/validate_chirp.js";
+import { config } from "./config.js";
 
 const app: Express = express();
 app.use(express.json());
-const port = 8080;
+const port = config.api.port;
 
 app.get("/api/healthz",handlerReadiness);
 app.post("/api/validate_chirp", handlerValidateChirp);
