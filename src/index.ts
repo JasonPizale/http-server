@@ -2,12 +2,12 @@ import express, { type Express, type Request, type Response } from "express";
 import { handlerReadiness } from "./api/readiness.js";
 import { middlewareErrorHandler, middlewareLogResponses, middlewareMetricsInc } from "./api/middleware.js";
 import { handlerMetrics, handlerReset } from "./api/metrics.js";
-import { handlerValidateChirp } from "./api/validate_chirp.js";
 import { config } from "./config.js";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { handlerUsers } from "./api/users.js";
+import { handlerUsers, handlerLogin } from "./api/users.js";
+import { handlerCreateChirp, handlerGetChirps, handlerGetChirp } from "./api/chirps.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
 
@@ -18,16 +18,20 @@ await migrate(
 
 const app: Express = express();
 app.use(express.json());
+app.use(middlewareLogResponses);
+
 const port = config.api.port;
 
 app.get("/api/healthz",handlerReadiness);
-app.post("/api/validate_chirp", handlerValidateChirp);
+app.post("/api/chirps", handlerCreateChirp);
+app.get("/api/chirps", handlerGetChirps);
+app.get("/api/chirps/:chirpId", handlerGetChirp);
 app.post("/api/users", handlerUsers);
+app.post("/api/login", handlerLogin);
 app.get("/admin/metrics", handlerMetrics);
 app.post("/admin/reset", handlerReset);
 app.use("/app", middlewareMetricsInc);
 app.use("/app", express.static("./src/app"));
-app.use(middlewareLogResponses);
 app.use(middlewareErrorHandler);
 
 app.listen(port, () => {

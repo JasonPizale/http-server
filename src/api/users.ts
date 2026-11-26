@@ -1,14 +1,43 @@
 import { type Request, type Response } from "express";
-import { createUser } from "../db/queries/users.js";
+import { createUser, getUserByEmail } from "../db/queries/users.js";
+import { hashPassword, checkPasswordHash } from "../auth.js";
 
 export async function handlerUsers(req: Request, res: Response) {
     const email = req.body.email;
-    const user = await createUser({ email });
+    const password = req.body.password;
+    const hashedPassword = await hashPassword(password);
+    const user = await createUser({ email, hashedPassword });
     if (!user) {
         return res.status(409).json({
             error: "User already exists"
         });
     }
 
-    return res.status(201).json(user);
+    const { hashedPassword: _, ...userResponse } = user;
+
+return res.status(201).json(userResponse);
+}
+
+export async function handlerLogin(req: Request, res: Response) {
+    const email = req.body.email;
+    const password = req.body.password;
+
+    const user = await getUserByEmail(email);
+
+    if (!user) {
+        return res.status(401).json({
+            error: "incorrect email or password",
+        });
+    }
+
+    const passwordMatches = await checkPasswordHash(password, user.hashedPassword);
+
+    if (!passwordMatches) {
+        return res.status(401).json({
+            error: "incorrect email or password",
+        });
+    }
+
+    const { hashedPassword: _, ...userResponse } = user;
+    return res.status(200).json(userResponse);
 }
