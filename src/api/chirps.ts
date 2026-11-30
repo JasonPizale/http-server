@@ -1,37 +1,37 @@
-
 import { type Request, type Response } from "express";
-import { BadRequestError } from "./errors.js";
+import { getBearerToken, validateJWT } from "../auth.js";
+import { config } from "../config.js";
 import { createChirp, getChirps, getChirp } from "../db/queries/chirps.js";
+import { BadRequestError, UnauthorizedError } from "./errors.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
     const body = req.body.body;
-    const userId = req.body.userId;
-
+    const token = getBearerToken(req);
+    let userId: string;
+    try {
+        userId = validateJWT(token, config.auth.jwtSecret);
+    } catch {
+        throw new UnauthorizedError("Invalid token");
+    }
     if (typeof body !== "string") {
         throw new BadRequestError("Invalid chirp body");
     }
-
     if (body.length > 140) {
         throw new BadRequestError("Chirp is too long. Max length is 140");
-    }
-
+    }   
     const profaneWords = ["kerfuffle", "sharbert", "fornax"];
     const words = body.split(" ");
-
     const cleanedWords = words.map((word) => {
         if (profaneWords.includes(word.toLowerCase())) {
             return "****";
         }
-        return word;
+    return word;
     });
-
     const cleanedBody = cleanedWords.join(" ");
-
     const [chirp] = await createChirp({
         body: cleanedBody,
         userId: userId,
     });
-
     return res.status(201).json(chirp);
 }
 
@@ -41,13 +41,15 @@ export async function handlerGetChirps(req: Request, res: Response) {
 }
 
 export async function handlerGetChirp(req: Request, res: Response) {
-    const chirpId = req.params.chirpId as string;
+    const chirpId = req.params.chirpId;
+
+    if (typeof chirpId !== "string") {
+      throw new BadRequestError("Invalid chirp ID");
+    }
     const chirp = await getChirp(chirpId);
 
     if (!chirp) {
-        return res.status(404).json({
-            error: "Chirp not found"
-        });
+        return res.status(404).json({ error: "Chirp not found" });
     }
 
     return res.status(200).json(chirp);

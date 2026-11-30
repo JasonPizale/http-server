@@ -1,6 +1,7 @@
 import { type Request, type Response } from "express";
 import { createUser, getUserByEmail } from "../db/queries/users.js";
-import { hashPassword, checkPasswordHash } from "../auth.js";
+import { hashPassword, checkPasswordHash, makeJWT } from "../auth.js";
+import { config } from "../config.js";
 
 export async function handlerUsers(req: Request, res: Response) {
     const email = req.body.email;
@@ -38,6 +39,14 @@ export async function handlerLogin(req: Request, res: Response) {
         });
     }
 
+    const expiresInSeconds = Math.min(req.body.expiresInSeconds ?? 3600, 3600);
+
+    const token = makeJWT(user.id, expiresInSeconds, config.auth.jwtSecret);
+
     const { hashedPassword: _, ...userResponse } = user;
-    return res.status(200).json(userResponse);
+
+    return res.status(200).json({
+        ...userResponse,
+        token,
+    });
 }

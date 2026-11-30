@@ -13,6 +13,10 @@ type DBConfig = {
     migrationConfig: MigrationConfig;
 };
 
+type AuthConfig = {
+    jwtSecret: string;
+};
+
 function envOrThrow(key: string): string {
     const value = process.env[key];
 
@@ -36,5 +40,8 @@ export const config = {
     db: {
         url: envOrThrow("DB_URL"),
         migrationConfig,
+    },
+    auth: {
+        jwtSecret: envOrThrow("JWT_SECRET"),
     },
 };

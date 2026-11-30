@@ -2,6 +2,7 @@ import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 import { BadRequestError } from "./api/errors.js";
+import { type Request } from "express";
 
 export async function hashPassword(password: string): Promise<string> {
     return argon2.hash(password);
@@ -48,4 +49,9 @@ export function extractBearerToken(authorization: string | undefined): string {
     }
 
     return parts[1].trim();
+}
+
+export function getBearerToken(req: Request): string {
+    const authorization = req.get("Authorization");
+    return extractBearerToken(authorization);
 }
