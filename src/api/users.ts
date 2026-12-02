@@ -1,6 +1,7 @@
 import { type Request, type Response } from "express";
 import { createUser, getUserByEmail } from "../db/queries/users.js";
-import { hashPassword, checkPasswordHash, makeJWT } from "../auth.js";
+import { createRefreshToken, userForRefreshToken, revokeRefreshToken } from "../db/queries/refresh_tokens.js";
+import { hashPassword, checkPasswordHash, makeJWT, makeRefreshToken, getBearerToken } from "../auth.js";
 import { config } from "../config.js";
 
 export async function handlerUsers(req: Request, res: Response) {
@@ -39,14 +40,52 @@ export async function handlerLogin(req: Request, res: Response) {
         });
     }
 
-    const expiresInSeconds = Math.min(req.body.expiresInSeconds ?? 3600, 3600);
+const token = makeJWT(user.id, 3600, config.auth.jwtSecret);
 
-    const token = makeJWT(user.id, expiresInSeconds, config.auth.jwtSecret);
+const refreshToken = makeRefreshToken();
+
+const expiresAt = new Date(
+    Date.now() + 60 * 24 * 60 * 60 * 1000
+);
+
+await createRefreshToken(refreshToken, user.id, expiresAt);
 
     const { hashedPassword: _, ...userResponse } = user;
 
     return res.status(200).json({
         ...userResponse,
         token,
-    });
+        refreshToken,
+});
+}
+
+export async function handlerRefresh(req: Request, res: Response) {
+    const refreshToken = getBearerToken(req);
+    const tokenData = await userForRefreshToken(refreshToken);
+
+    if (
+        !tokenData ||
+        tokenData.refreshToken.expiresAt <= new Date() ||
+        tokenData.refreshToken.revokedAt !== null
+    ) {
+        return res.status(401).json({
+            error: "Invalid or expired refresh token",
+        });
+    }
+
+    const token = makeJWT(
+        tokenData.user.id,
+        3600,
+        config.auth.jwtSecret,
+    );
+
+    return res.status(200).json( { token });
+}
+
+export async function handlerRevoke(req: Request, res: Response) {
+    const refreshToken = getBearerToken(req);
+
+    await revokeRefreshToken(refreshToken);
+
+    return res.status(204).send();
 }
