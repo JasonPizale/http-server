@@ -1,8 +1,9 @@
 import { type Request, type Response } from "express";
-import { createUser, getUserByEmail } from "../db/queries/users.js";
+import { createUser, getUserByEmail, updateUser } from "../db/queries/users.js";
 import { createRefreshToken, userForRefreshToken, revokeRefreshToken } from "../db/queries/refresh_tokens.js";
-import { hashPassword, checkPasswordHash, makeJWT, makeRefreshToken, getBearerToken } from "../auth.js";
+import { hashPassword, checkPasswordHash, makeJWT, makeRefreshToken, getBearerToken, validateJWT } from "../auth.js";
 import { config } from "../config.js";
+import { UnauthorizedError } from "./errors.js";
 
 export async function handlerUsers(req: Request, res: Response) {
     const email = req.body.email;
@@ -88,4 +89,26 @@ export async function handlerRevoke(req: Request, res: Response) {
     await revokeRefreshToken(refreshToken);
 
     return res.status(204).send();
+}
+
+export async function handlerUpdateUser(req: Request, res: Response) {
+    let userId: string;
+
+    try {
+        const token = getBearerToken(req);
+        userId = validateJWT(token, config.auth.jwtSecret);
+    } catch {
+        throw new UnauthorizedError("Invalid or missing token");
+    }
+
+    const email = req.body.email;
+    const password = req.body.password;
+
+    const hashedPassword = await hashPassword(password);
+
+    const user = await updateUser(userId, email, hashedPassword);
+
+    const { hashedPassword: _, ...userResponse } = user;
+
+    return res.status(200).json(userResponse);
 }

@@ -22,3 +22,12 @@ export async function getChirp(id: string) {
 
     return chirp;
 }
+
+export async function deleteChirp(id: string) {
+    const [chirp] = await db
+        .delete(chirps)
+        .where(eq(chirps.id, id))
+        .returning()
+
+    return chirps;
+}

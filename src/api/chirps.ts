@@ -1,17 +1,18 @@
 import { type Request, type Response } from "express";
 import { getBearerToken, validateJWT } from "../auth.js";
 import { config } from "../config.js";
-import { createChirp, getChirps, getChirp } from "../db/queries/chirps.js";
-import { BadRequestError, UnauthorizedError } from "./errors.js";
+import { createChirp, getChirps, getChirp, deleteChirp } from "../db/queries/chirps.js";
+import { BadRequestError, UnauthorizedError, ForbiddenError } from "./errors.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
     const body = req.body.body;
     const token = getBearerToken(req);
     let userId: string;
     try {
+        const token = getBearerToken(req);
         userId = validateJWT(token, config.auth.jwtSecret);
     } catch {
-        throw new UnauthorizedError("Invalid token");
+        throw new UnauthorizedError("Invalid or missing token");
     }
     if (typeof body !== "string") {
         throw new BadRequestError("Invalid chirp body");
@@ -53,4 +54,35 @@ export async function handlerGetChirp(req: Request, res: Response) {
     }
 
     return res.status(200).json(chirp);
+}
+
+export async function handlerDeleteChirp(req: Request, res: Response) {
+    let userId: string;
+
+    try {
+        const token = getBearerToken(req);
+        userId = validateJWT(token, config.auth.jwtSecret);
+    } catch {
+        throw new UnauthorizedError("Invalid or missing token");
+    }
+
+    const chirpId = req.params.chirpId;
+
+    if (typeof chirpId !== "string") {
+        throw new BadRequestError("Invalid chirp ID");
+    }
+
+    const chirp = await getChirp(chirpId);
+
+    if (!chirp) {
+        return res.status(404).json({ error: "Chirp not found" });
+    }
+
+    if (chirp.userId !== userId) {
+        throw new ForbiddenError("You are not authorized to delete this chirp");
+    }
+
+    await deleteChirp(chirpId);
+
+    return res.status(204).send();
 }
