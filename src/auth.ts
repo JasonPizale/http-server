@@ -1,7 +1,7 @@
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
-import { BadRequestError } from "./api/errors.js";
+import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 import { type Request } from "express";
 import { randomBytes } from "crypto";
 
@@ -59,4 +59,26 @@ export function getBearerToken(req: Request): string {
 
 export function makeRefreshToken(): string {
     return randomBytes(32).toString("hex");
+}
+
+export function getAPIKey(req: Request): string {
+    const authorization = req.get("Authorization");
+
+    if (!authorization) {
+        throw new UnauthorizedError("Missing authorization header");
+    }
+
+    const parts = authorization.split(" ");
+
+    if (
+        !parts ||
+        parts.length !== 2 ||
+        parts[0] !== "ApiKey" ||
+        !parts[1]?.trim()
+    ) {
+        throw new UnauthorizedError("Invalid authorization header");
+    }
+
+    return parts[1].trim();
+
 }

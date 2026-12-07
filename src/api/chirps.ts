@@ -6,7 +6,6 @@ import { BadRequestError, UnauthorizedError, ForbiddenError } from "./errors.js"
 
 export async function handlerCreateChirp(req: Request, res: Response) {
     const body = req.body.body;
-    const token = getBearerToken(req);
     let userId: string;
     try {
         const token = getBearerToken(req);

@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { handlerUsers, handlerLogin, handlerRefresh, handlerRevoke, handlerUpdateUser } from "./api/users.js";
 import { handlerCreateChirp, handlerGetChirps, handlerGetChirp, handlerDeleteChirp } from "./api/chirps.js";
+import { handlerPolkaWebhook } from "./api/polka.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
 
@@ -30,6 +31,7 @@ app.delete("/api/chirps/:chirpId", handlerDeleteChirp);
 app.post("/api/users", handlerUsers);
 app.put("/api/users", handlerUpdateUser);
 app.post("/api/login", handlerLogin);
+app.post("/api/polka/webhooks", handlerPolkaWebhook);
 app.post("/api/refresh", handlerRefresh);
 app.post("/api/revoke", handlerRevoke);
 app.get("/admin/metrics", handlerMetrics);

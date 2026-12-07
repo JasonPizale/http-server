@@ -1,5 +1,5 @@
 import { db } from "../index.js";
-import { NewUser, users } from "../schema.js";
+import { type NewUser, users } from "../schema.js";
 import { eq } from "drizzle-orm";
 
 export async function createUser(user: NewUser) {
@@ -36,7 +36,17 @@ export async function updateUser(
       hashedPassword,
     })
     .where(eq(users.id, userId))
-    .returning()
+    .returning();
+
+  return user;
+}
+
+export async function upgradeUserToChirpyRed(userId: string) {
+  const [user] = await db
+    .update(users)
+    .set({ isChirpyRed: true })
+    .where(eq(users.id, userId))
+    .returning();
 
   return user;
 }
