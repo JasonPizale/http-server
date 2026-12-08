@@ -36,7 +36,30 @@ export async function handlerCreateChirp(req: Request, res: Response) {
 }
 
 export async function handlerGetChirps(req: Request, res: Response) {
-    const chirps = await getChirps();
+    let authorId = "";
+    const authorIdQuery = req.query.authorId;
+
+    if (typeof authorIdQuery === "string") {
+        authorId = authorIdQuery;
+    }
+
+    const chirps = await getChirps(authorId || undefined);
+
+    let sort = "asc";
+    const sortQuery = req.query.sort;
+
+    if (typeof sortQuery === "string") {
+        sort = sortQuery;
+    }
+
+    chirps.sort((a, b) => {
+        if (sort === "desc") {
+            return b.createdAt.getTime() - a.createdAt.getTime();
+        }
+
+        return a.createdAt.getTime() - b.createdAt.getTime();
+    });
+
     return res.status(200).json(chirps);
 }
 

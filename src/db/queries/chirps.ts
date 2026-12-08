@@ -9,7 +9,15 @@ export async function createChirp(chirp: NewChirp) {
         .returning();
 }
 
-export async function getChirps() {
+export async function getChirps(authorId?: string) {
+    if (authorId) {
+        return db
+            .select()
+            .from(chirps)
+            .where(eq(chirps.userId, authorId))
+            .orderBy(asc(chirps.createdAt));
+    }
+    
     return db.select()
         .from(chirps)
         .orderBy(asc(chirps.createdAt));
